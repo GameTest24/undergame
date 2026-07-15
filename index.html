@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" 
+content="width=device-width, 
+initial-scale=1.0, 
+maximum-scale=1.0, 
+user-scalable=no">
+    <title>BIOME SURVIVAL</title>
+    <style>
+        :root {
+            --bg-color: #06060c;
+            --bar-color: linear-gradient(90deg,#00f0ff,#ff007f);
+            --frame-border: #00f0ff;
+            --aura-1: rgba(0,240,255,0.3);
+            --aura-2: rgba(255,0,127,0.2);
+            --aura-3: rgba(255,0,127,0.5);
+            --aura-4: rgba(0,240,255,0.4);
+            /* ゲージすぐ周りのオーラ色設定 */
+            --bar-glow: 0 0 15px #00f0ff, 0 0 25px #ff007f;
+        }
+
+        /* 🌲 平原モード */
+        .biome-plains {
+            --bg-color: #1e3514;
+            --bar-color: linear-gradient(90deg,#39ff14,#adff2f);
+            --frame-border: #39ff14;
+            --aura-1: rgba(57,255,20,0.3);
+            --aura-2: rgba(173,255,47,0.2);
+            --aura-3: rgba(173,255,47,0.5);
+            --aura-4: rgba(57,255,20,0.45);
+            --bar-glow: 0 0 15px #39ff14, 0 0 25px #adff2f;
+        }
+
+        /* 🏜️ 砂漠モード */
+        .biome-desert {
+            --bg-color: #3d2a14;
+            --bar-color: linear-gradient(90deg,#ffaa00,#ffe600);
+            --frame-border: #ffaa00;
+            --aura-1: rgba(255,170,0,0.3);
+            --aura-2: rgba(255,230,0,0.2);
+            --aura-3: rgba(255,230,0,0.5);
+            --aura-4: rgba(255,170,0,0.45);
+            --bar-glow: 0 0 15px #ffaa00, 0 0 25px #ffe600;
+        }
+
+        /* 🌋 火山モード */
+        .biome-volcano {
+            --bg-color: #260505;
+            --bar-color: linear-gradient(90deg,#ff1e00,#ff7700);
+            --frame-border: #ff1e00;
+            --aura-1: rgba(255,30,0,0.4);
+            --aura-2: rgba(255,119,0,0.2);
+            --aura-3: rgba(255,119,0,0.6);
+            --aura-4: rgba(255,30,0,0.55);
+            --bar-glow: 0 0 15px #ff1e00, 0 0 25px #ff7700;
+        }
+
+        /* 🌌 サイバーモード */
+        .biome-cyber {
+            --bg-color: #06060c;
+            --bar-color: linear-gradient(90deg,#00f0ff,#ff007f);
+            --frame-border: #00f0ff;
+            --aura-1: rgba(0,240,255,0.3);
+            --aura-2: rgba(255,0,127,0.2);
+            --aura-3: rgba(255,0,127,0.5);
+            --aura-4: rgba(0,240,255,0.4);
+            --bar-glow: 0 0 15px #00f0ff, 0 0 25px #ff007f;
+        }
+
+        html, body {
+            margin: 0; padding: 0;
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: sans-serif; color: #fff;
+            display: flex; justify-content: center;
+            align-items: center; box-sizing: border-box;
+            transition: background-color 0.5s ease;
+        }
+
+        .aura-field {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2; pointer-events: none;
+            animation: auraPulse 4s infinite ease-in-out;
+            transition: all 0.5s ease;
+        }
+
+        @keyframes auraPulse {
+            0%, 100% { 
+                box-shadow: 
+                inset 0 0 50px var(--aura-1), 
+                inset 0 0 100px var(--aura-2); 
+            }
+            50% { 
+                box-shadow: 
+                inset 0 0 80px var(--aura-3), 
+                inset 0 0 150px var(--aura-4); 
+            }
+        }
+
+        .game-frame {
+            position: relative; z-index: 3;
+            width: 94vw; height: 92vh;
+            max-width: 800px; max-height: 520px;
+            background: rgba(10, 10, 15, 0.85);
+            border: 2px solid var(--frame-border);
+            border-radius: 16px; padding: 2vh 3vw;
+            box-sizing: border-box;
+            backdrop-filter: blur(10px);
+            display: flex; flex-direction: column;
+            justify-content: space-between; align-items: center;
+            transition: border 0.5s ease;
+        }
+
+        h1 {
+            font-size: clamp(16px, 3.5vh, 24px); margin: 0;
+            text-transform: uppercase; letter-spacing: 2px;
+            text-shadow: 0 0 10px #000;
+        }
+
+        .biome-selector {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff; padding: 5px 15px;
+            font-size: 14px; border-radius: 20px;
+            outline: none; cursor: pointer;
+        }
+
+        .mode-banner {
+            font-size: clamp(18px, 4vh, 28px); font-weight: bold;
+            padding: 5px 20px; border-radius: 20px;
+            width: 80%; text-align: center;
+            text-shadow: 0 0 10px #000;
+        }
+        .mode-normal {
+            background-color: rgba(0, 240, 255, 0.2);
+            border: 1px solid #00f0ff; color: #00f0ff;
+        }
+        .mode-reverse {
+            background-color: rgba(255, 0, 127, 0.2);
+            border: 1px solid #ff007f; color: #ff007f;
+        }
+
+        .instruction {
+            font-size: clamp(30px, 8vh, 52px); font-weight: 900;
+            text-shadow: 0 0 15px #000; margin: 0.5vh 0;
+            min-height: 1.2em; text-align: center;
+        }
+
+        /* ゲージの外枠：連動する光のオーラを付与 */
+        .timer-zone {
+            width: 100%; height: 14px;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 7px; overflow: visible;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: var(--bar-glow);
+            transition: box-shadow 0.5s ease;
+            position: relative;
+        }
+
+        /* ゲージの内側クリップ用コンテナ */
+        .timer-bar-clipper {
+            width: 100%; height: 100%;
+            border-radius: 6px; overflow: hidden;
+            position: absolute; top: 0; left: 0;
+        }
+
+        .timer-bar {
+            width: 0%; height: 100%;
+            background: var(--bar-color);
+            transition: width 0.05s linear;
+        }
+
+        .cyber-btn {
+            background: rgba(0,0,0,0.4); color: #fff;
+            border: 2px solid var(--frame-border);
+            padding: 1.5vh 30px; font-size: clamp(16px, 3vh, 22px);
+            font-weight: bold; border-radius: 30px; cursor: pointer;
+            width: 100%; text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+        }
+        .cyber-btn:hover {
+            background: var(--frame-border); color: #000;
+        }
+
+        .score-container {
+            display: flex; flex-direction: column;
+            width: 100%; gap: 5px; background: rgba(0,0,0,0.5);
+            padding: 1vh 2vw; border-radius: 8px; box-sizing: border-box;
+        }
+        .score-row { display: flex; justify-content: space-between; width: 100%; }
+        .score-zone { font-size: clamp(12px, 2.2vh, 18px); font-weight: bold; color: #39ff14; }
+        .high-score-zone { font-size: clamp(12px, 2.2vh, 18px); font-weight: bold; color: #ff9500; }
+    </style>
+</head>
+<body class="biome-cyber">
+
+    <div class="aura-field"></div>
+
+    <div class="game-frame">
+        <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+            <h1>Biome Survival</h1>
+            <select class="biome-selector" onchange="changeBiome(this.value)">
+                <option value="cyber">🌌 サイバー</option>
+                <option value="plains">🌲 平原</option>
+                <option value="desert">🏜️ 砂漠</option>
+                <option value="volcano">🌋 火山</option>
+            </select>
+        </div>
+        
+        <div id="modeBanner" class="mode-banner mode-normal">READY</div>
+        <div id="instruction" class="instruction">SPACE KEY TO START</div>
+        
+        <!-- オーラがはみ出して綺麗に光るように外枠を拡張 -->
+        <div class="timer-zone">
+            <div class="timer-bar-clipper">
+                <div id="bar" class="timer-bar"></div>
+            </div>
+        </div>
+
+        <button id="startBtn" class="cyber-btn" onclick="nextTrigger()">SYSTEM START</button>
+        
+        <div class="score-container">
+            <div class="score-row">
+                <div id="scoreBox" class="score-zone">SCORE: 000</div>
+                <div id="hiNormalBox" class="high-score-zone">最高(通常): 000</div>
+            </div>
+            <div class="score-row">
+                <div></div>
+                <div id="hiReverseBox" class="high-score-zone">最高(逆転): 000</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const modeBanner = 
+document.getElementById('modeBanner');
+        const instruction = 
+document.getElementById('instruction');
+        const bar = 
+document.getElementById('bar');
+        const startBtn = 
+document.getElementById('startBtn');
+        const scoreBox = 
+document.getElementById('scoreBox');
+        const hiNormalBox = 
+document.getElementById('hiNormalBox');
+        const hiReverseBox = 
+document.getElementById('hiReverseBox');
+
+        function changeBiome(biomeName) {
+            document.body.className = 
+`biome-${biomeName}`;
+        }
+
+        const database = [
+            { text: "▲ 上 ▲", 
+normal: "ArrowUp", reverse: "ArrowDown",
+color: "#00f0ff" },
+            { text: "▼ 下 ▼", 
+normal: "ArrowDown", reverse: "ArrowUp",
+color: "#ff007f" },
+            { text: "▶ 右 ▶", 
+normal: "ArrowRight", reverse: "ArrowLeft",
+color: "#00f0ff" },
+            { text: "◀ 左 ◀", 
+normal: "ArrowLeft", reverse: "ArrowRight",
+color: "#ff007f" }
+        ];
+
+        let score = 0;
+        let hiNormal = 0;
+        let hiReverse = 0;
+        let loop = null;
+        let active = false;
+        let gameMode = "NORMAL";
+        let baseTime = 2000;
+
+        function loadHighScores() {
+            const savedNormal = 
+localStorage.getItem('hi_normal_score');
+            const savedReverse = 
+localStorage.getItem('hi_reverse_score');
+            if (savedNormal) hiNormal = parseInt(savedNormal, 10);
+            if (savedReverse) hiReverse = parseInt(savedReverse, 10);
+            updateScoreDisplay();
+        }
+
+        function updateScoreDisplay() {
+            scoreBox.textContent = 
+`SCORE: ${String(score).padStart(3, '0')}`;
+            hiNormalBox.textContent = 
+`最高(通常): ${String(hiNormal).padStart(3, '0')}`;
+            hiReverseBox.textContent = 
+`最高(逆転): ${String(hiReverse).padStart(3, '0')}`;
+        }
+
+        function nextTrigger() {
+            if (loop) clearInterval(loop);
+            
+            if (score === 0) {
+                if (Math.random() < 0.25) {
+                    gameMode = "NORMAL";
+                    modeBanner.textContent = "★ 指示通りに押せ ★";
+                    modeBanner.className = "mode-banner mode-normal";
+                } else {
+                    gameMode = "REVERSE";
+                    modeBanner.textContent = "⚡ 指示と逆に押せ ⚡";
+                    modeBanner.className = "mode-banner mode-reverse";
+                }
+            }
+
+            active = true;
+            startBtn.style.display = "none";
+            bar.style.width = "100%";
+
+            const q = database[Math.floor(Math.random() * database.length)];
+            instruction.textContent = q.text;
+            instruction.style.color = "#ffffff";
+            instruction.style.textShadow = "0 0 15px #000000";
+
+            const start = Date.now();
+
+            loop = setInterval(() => {
+                const passed = Date.now() - start;
+                const ratio = Math.max(0, 100 - (passed / baseTime) * 100);
+                bar.style.width = `${ratio}%`;
+                if (passed >= baseTime) endGame("TIME OVER");
+            }, 30);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!active && e.code === "Space") {
+                nextTrigger(); return;
+            }
+            if (!active) return;
+
+            const validKeys = ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"];
+
+            if (validKeys.includes(e.key)) {
+                clearInterval(loop);
+                const currentQ = database.find(item => item.text === instruction.textContent);
+                const targetKey = (gameMode === "NORMAL") ? currentQ.normal : currentQ.reverse;
+                
+                if (e.key === targetKey) {
+                    score++;
+                    if (gameMode === "NORMAL" && score > hiNormal) {
+                        hiNormal = score;
+                        localStorage.setItem('hi_normal_score', hiNormal);
+                    } else if (gameMode === "REVERSE" && score > hiReverse) {
+                        hiReverse = score;
+                        localStorage.setItem('hi_reverse_score', hiReverse);
+                    }
+                    updateScoreDisplay();
+                    instruction.textContent = "CLEAR";
+                    instruction.style.color = "#39ff14";
+                    active = false;
+                    baseTime = Math.max(500, 2000 - (score * 100));
+                    setTimeout(nextTrigger, 400);
+                } else {
+                    endGame("ERROR");
+                }
+            }
+        });
+
+        function endGame(msg) {
+            clearInterval(loop); active = false;
+            instruction.textContent = msg;
+            instruction.style.color = "#ff3b30";
+            score = 0; baseTime = 2000;
+            updateScoreDisplay();
+            startBtn.style.display = "block";
+            startBtn.textContent = "REBOOT SYSTEM";
+        }
+
+        loadHighScores();
+    </script>
+</body>
+</html>
